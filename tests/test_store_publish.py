@@ -71,3 +71,11 @@ def test_upload_web(monkeypatch):
     assert summary["persons"]["foyer"] == "Foyer" and summary["monthly"]["bob"]["secu"]["2026-03"] == 42.12
     assert list(summary["metrics"]) == ["secu", "generation", "reste"]
     assert client.get("/").status_code == 200
+
+
+def test_reste_detail():
+    from remb.publish import reste_detail_values
+    lines = [{"date": "2026-10-02", "personne": "bob", "acte": "Soin", "reste": 10.6},
+             {"date": "2026-06-05", "personne": "alice", "acte": "Autre", "reste": 11.6}]
+    count, attrs = reste_detail_values(lines)
+    assert count == 2 and attrs["total"] == 22.2 and attrs["lignes"][0]["acte"] == "Soin"

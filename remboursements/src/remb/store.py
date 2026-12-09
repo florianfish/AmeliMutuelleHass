@@ -80,6 +80,17 @@ class Store:
         return {p: {m: {k: round(v, 2) for k, v in d.items()} for m, d in ms.items()}
                 for p, ms in out.items()}
 
+    def reste_lines(self, limit: int = 100) -> list[dict]:
+        """Actes Génération avec un reste à charge, du plus récent au plus ancien."""
+        with self._lock:
+            rows = self._db.execute(
+                "SELECT date_soin, person, label, reste, cost, month FROM lines "
+                "WHERE source != 'ameli' AND reste > 0 "
+                "ORDER BY COALESCE(NULLIF(date_soin, ''), month) DESC, rowid DESC LIMIT ?",
+                (limit,)).fetchall()
+        keys = ("date", "personne", "acte", "reste", "depense", "mois")
+        return [dict(zip(keys, r)) for r in rows]
+
     def last_payment(self) -> str:
         with self._lock:
             row = self._db.execute("SELECT MAX(pay_date) FROM lines WHERE pay_date != ''").fetchone()

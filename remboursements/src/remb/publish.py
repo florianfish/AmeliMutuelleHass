@@ -76,6 +76,25 @@ def last_payment_payload(date: str) -> tuple[dict, str]:
     }, date)
 
 
+def reste_detail_payload() -> dict:
+    return {
+        "name": "Reste à charge (détail)",
+        "unique_id": "remb_reste_detail",
+        "default_entity_id": "sensor.remb_reste_detail",
+        "object_id": "remb_reste_detail",
+        "state_topic": f"{PREFIX}/reste_detail",
+        "json_attributes_topic": f"{PREFIX}/reste_detail/attrs",
+        "availability_topic": f"{PREFIX}/status",
+        "icon": "mdi:format-list-bulleted",
+        "device": {"identifiers": ["remboursements_sante"], "name": "Remboursements santé"},
+    }
+
+
+def reste_detail_values(lines: list[dict]) -> tuple[int, dict]:
+    """État = nombre d'actes ; attributs = total et liste (date, personne, acte, reste)."""
+    return len(lines), {"total": round(sum(x["reste"] for x in lines), 2), "lignes": lines}
+
+
 def statistics_series(summary: dict, now: datetime) -> list[tuple[dict, list[dict]]]:
     """Une série cumulée par personne et par métrique, au rythme d'un point par mois."""
     series = []
@@ -168,4 +187,9 @@ class Publisher:
         c.publish("homeassistant/sensor/remb_dernier_remboursement/config", json.dumps(cfg), retain=True)
         if date:
             c.publish(cfg["state_topic"], date, retain=True)
+        cfg = reste_detail_payload()
+        count, attrs = reste_detail_values(self.store.reste_lines())
+        c.publish("homeassistant/sensor/remb_reste_detail/config", json.dumps(cfg), retain=True)
+        c.publish(cfg["state_topic"], str(count), retain=True)
+        c.publish(cfg["json_attributes_topic"], json.dumps(attrs, ensure_ascii=False), retain=True)
         c.publish(f"{PREFIX}/status", "online", retain=True)
