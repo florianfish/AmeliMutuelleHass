@@ -1,5 +1,5 @@
 name: "Remboursements santé"
-version: "0.1.0"
+version: "0.1.1"
 slug: "remboursements_sante"
 description: "Suivi des remboursements Ameli et mutuelle Génération : dépose un PDF, les capteurs se mettent à jour"
 url: "https://github.com/florianfish/AmeliMutuelleHass"

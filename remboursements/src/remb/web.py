@@ -13,6 +13,7 @@ from .store import Store
 
 def create_app(store: Store, on_change) -> Flask:
     app = Flask(__name__, template_folder=os.path.join(os.path.dirname(__file__), "templates"))
+    app.json.sort_keys = False  # garde l'ordre Sécu, Génération, reste à charge
     app.config["MAX_CONTENT_LENGTH"] = 64 * 1024 * 1024
 
     @app.get("/")

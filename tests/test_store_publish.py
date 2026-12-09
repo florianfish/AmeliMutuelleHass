@@ -69,4 +69,5 @@ def test_upload_web(monkeypatch):
     assert len(calls) == 1
     summary = client.get("/api/summary").get_json()
     assert summary["persons"]["foyer"] == "Foyer" and summary["monthly"]["bob"]["secu"]["2026-03"] == 42.12
+    assert list(summary["metrics"]) == ["secu", "generation", "reste"]
     assert client.get("/").status_code == 200
