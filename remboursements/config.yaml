@@ -1,0 +1,27 @@
+name: "Remboursements santé"
+version: "0.1.0"
+slug: "remboursements_sante"
+description: "Suivi des remboursements Ameli et mutuelle Génération : dépose un PDF, les capteurs se mettent à jour"
+url: "https://github.com/florianfish/AmeliMutuelleHass"
+arch:
+  - aarch64
+  - amd64
+init: false
+startup: services
+boot: auto
+ingress: true
+ingress_port: 8099
+panel_icon: mdi:medical-bag
+panel_title: "Remboursements"
+homeassistant_api: true
+services:
+  - mqtt:want
+map:
+  - type: share
+    read_only: false
+options:
+  watch_folder: "/share/remboursements"
+  statistics_history: true
+schema:
+  watch_folder: str
+  statistics_history: bool

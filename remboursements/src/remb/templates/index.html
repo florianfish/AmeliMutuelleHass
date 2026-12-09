@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Remboursements santé</title>
+<style>
+  :root { color-scheme: light dark; --accent:#03a9f4; --muted:#888; --line:#8884; }
+  body { font: 15px/1.5 system-ui, sans-serif; margin: 0; padding: 16px; max-width: 980px; margin-inline: auto; }
+  h1 { font-size: 1.3rem; margin: 0 0 12px; }
+  h2 { font-size: 1.05rem; margin: 24px 0 8px; }
+  #drop { border: 2px dashed var(--accent); border-radius: 12px; padding: 28px; text-align: center; cursor: pointer; }
+  #drop.over { background: #03a9f422; }
+  #drop small { display:block; color: var(--muted); margin-top: 6px; }
+  table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+  th, td { padding: 4px 8px; border-bottom: 1px solid var(--line); text-align: right; white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  .scroll { overflow-x: auto; }
+  .muted { color: var(--muted); }
+  .warn { color: #e65100; }
+  .ok { color: #2e7d32; }
+  select, button { font: inherit; padding: 4px 8px; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+  ul { padding-left: 18px; }
+</style>
+</head>
+<body>
+<h1>Remboursements santé</h1>
+
+<div id="drop">
+  Dépose ici tes relevés PDF (Ameli ou Génération)
+  <small>ou clique pour les choisir — plusieurs fichiers possibles, les doublons sont ignorés</small>
+  <input id="file" type="file" accept="application/pdf" multiple hidden>
+</div>
+<ul id="results"></ul>
+
+<div class="row">
+  <h2 style="margin-right:auto">Synthèse</h2>
+  <label>Année <select id="year"></select></label>
+  <label>Personne <select id="person"></select></label>
+  <button id="republish" title="Republie les capteurs dans Home Assistant">Republier</button>
+</div>
+<div class="scroll"><table id="table"></table></div>
+
+<h2>Documents importés</h2>
+<div class="scroll"><table id="docs"></table></div>
+
+<script>
+const $ = s => document.querySelector(s);
+const eur = v => (v ?? 0).toLocaleString('fr-FR', {style:'currency', currency:'EUR'});
+const MOIS = ['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+let data = null;
+
+async function load() {
+  data = await (await fetch('api/summary')).json();
+  const years = [...new Set(Object.values(data.monthly).flatMap(m => Object.values(m).flatMap(d => Object.keys(d).map(k => k.slice(0,4)))))].sort().reverse();
+  const ySel = $('#year'), pSel = $('#person');
+  const y0 = ySel.value || years[0], p0 = pSel.value || 'foyer';
+  ySel.innerHTML = years.map(y => `<option>${y}</option>`).join('');
+  pSel.innerHTML = Object.entries(data.persons).map(([k,v]) => `<option value="${k}">${v}</option>`).join('');
+  if (years.includes(y0)) ySel.value = y0;
+  if (data.persons[p0]) pSel.value = p0;
+  render();
+}
+
+function render() {
+  if (!data) return;
+  const y = $('#year').value, p = $('#person').value;
+  const m = data.monthly[p] || {};
+  let html = '<tr><th></th>' + MOIS.map(x => `<th>${x}</th>`).join('') + '<th>Total</th></tr>';
+  for (const [key, label] of Object.entries(data.metrics)) {
+    let total = 0, cells = '';
+    for (let i = 1; i <= 12; i++) {
+      const v = (m[key] || {})[`${y}-${String(i).padStart(2,'0')}`];
+      total += v || 0;
+      cells += `<td class="${v ? '' : 'muted'}">${v ? eur(v) : '–'}</td>`;
+    }
+    html += `<tr><td>${label}</td>${cells}<td><b>${eur(total)}</b></td></tr>`;
+  }
+  $('#table').innerHTML = html;
+  $('#docs').innerHTML = '<tr><th>Fichier</th><th>Type</th><th>Lignes</th><th>Nouvelles</th><th>Importé le</th></tr>' +
+    data.documents.map(d => `<tr><td>${d.filename}</td><td>${d.type}</td><td>${d.lines}</td><td>${d.new}</td><td>${d.added_at.replace('T',' ').slice(0,16)}</td></tr>`).join('');
+}
+
+async function send(files) {
+  const fd = new FormData();
+  [...files].forEach(f => fd.append('files', f));
+  $('#results').innerHTML = '<li class="muted">Lecture en cours…</li>';
+  const res = await (await fetch('api/upload', {method:'POST', body: fd})).json();
+  $('#results').innerHTML = res.map(r => {
+    const ok = r.status === 'importé' ? 'ok' : (r.status === 'déjà importé' ? 'muted' : 'warn');
+    const extra = r.status === 'importé' ? ` — ${r.type}, ${r.new} nouvelle(s) ligne(s), ${r.known} déjà connue(s)` : '';
+    const warns = (r.warnings || []).map(w => `<div class="warn">⚠ ${w}</div>`).join('');
+    return `<li class="${ok}"><b>${r.file}</b> : ${r.status}${extra}${warns}</li>`;
+  }).join('');
+  await load();
+}
+
+const drop = $('#drop'), input = $('#file');
+drop.onclick = () => input.click();
+input.onchange = () => input.files.length && send(input.files);
+drop.ondragover = e => { e.preventDefault(); drop.classList.add('over'); };
+drop.ondragleave = () => drop.classList.remove('over');
+drop.ondrop = e => { e.preventDefault(); drop.classList.remove('over'); send(e.dataTransfer.files); };
+$('#year').onchange = $('#person').onchange = render;
+$('#republish').onclick = async () => { await fetch('api/republish', {method:'POST'}); };
+load();
+</script>
+</body>
+</html>
