@@ -5,7 +5,7 @@ App Home Assistant qui suit les remboursements de l'**Assurance Maladie (Ameli)*
 
 - Lecture des relevés mensuels Ameli et du récapitulatif Génération (aucun accès aux sites, pas de mot de passe).
 - Un même acte n'est jamais compté deux fois : on peut redéposer un relevé ou un récapitulatif cumulatif.
-- Personnes détectées automatiquement dans les PDF (ex. Florian, Malo, Gwen) + total « Foyer ».
+- Personnes détectées automatiquement dans les PDF (un prénom par assuré) + total « Foyer ».
 - Capteurs MQTT (Mosquitto) par personne : remboursé Sécu, remboursé Génération, reste à charge,
   en cumul de l'année et sur le mois en cours, plus la date du dernier remboursement.
 - Historique mensuel importé dans les statistiques long terme de Home Assistant
@@ -26,7 +26,7 @@ App Home Assistant qui suit les remboursements de l'**Assurance Maladie (Ameli)*
   toutes les 30 secondes puis rangés dans `traites/`.
 
 Premier chargement : déposer les relevés Ameli mensuels et le récapitulatif Génération déjà téléchargés.
-Pour un nouveau membre du foyer (ex. Gwen côté Ameli), déposer ses relevés : ses capteurs apparaissent seuls.
+Pour un nouveau membre du foyer (son compte Ameli, par exemple), déposer ses relevés : ses capteurs apparaissent seuls.
 
 ## Règles de calcul
 
